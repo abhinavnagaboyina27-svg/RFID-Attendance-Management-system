@@ -1,130 +1,114 @@
 # RFID Attendance Management System
 
-A modern, full-featured **RFID Attendance Management System** complete with a real-time responsive web dashboard, interactive hardware terminal simulator, SQLite backend server, and ready-to-flash ESP32 microcontroller firmware.
+An automated **RFID Attendance Management System** featuring a responsive web dashboard, an interactive virtual gate scanner, a zero-dependency Python + SQLite backend API, and ESP32 (`MFRC522`) microcontroller firmware.
+
+Designed to track **81 enrolled students** (Roll Numbers `2025DAMBT11059` to `2025DAMBT11139` across **Section A** and **Section B**) with real-time check-in/check-out logging, late-arrival detection, analytics charts, and exportable attendance reports.
 
 ---
 
-## 🚀 Quick Start Options
+## ✨ Key Features
 
-You can run this project in either of two ways:
+- **Live Attendance Dashboard:** Real-time counters for Class Strength (`81`), Present Today, On-Time Entry, Late Arrivals, Absent/Pending, and Total Gate Swipes, plus a live activity feed.
+- **Interactive Virtual Gate Scanner:** Test card swipes directly in the browser without hardware—accepts an RFID Hex UID (e.g., `E28011059`), full Roll Number (`2025DAMBT11059`), or 5-digit suffix (`11059`), with `AUTO (IN/OUT)`, `FORCE IN`, and `FORCE OUT` modes.
+- **Synthesized Audio & Visual Feedback:** Built-in Web Audio API buzzer tones (confirmation chime vs. error buzz) and terminal OLED/LED status simulation.
+- **Class Roster & Filtering:** Searchable directory of all 81 students (`2025DAMBT11059`–`2025DAMBT11139`) with filters for Section A/B and attendance status (`Present`, `Late`, `Absent`).
+- **Analytics & Reports:** Hourly check-in/check-out traffic bar chart and Section A vs. Section B turnout doughnut chart (powered by Chart.js), one-click **CSV Export**, and a **Print-Ready** attendance sheet.
+- **Dual Persistence Mode:** Works **100% standalone** in the browser via `localStorage` (ideal for GitHub Pages / Netlify) or connected to the local Python + SQLite backend (`server.py`).
+- **Configurable Shift Timings:** Customize start time, late grace cutoff (`09:30` default), and closing time.
 
-### Option 1: Standalone Web App (Instant, No Setup Required)
-Simply open `index.html` in any modern web browser (Google Chrome, Microsoft Edge, Firefox, Brave):
-* Features full in-browser persistence using `localStorage`.
-* Synthesized realistic hardware beeper sounds via Web Audio API.
-* Interactive RFID terminal emulator to test swipes without physical hardware.
+---
 
-### Option 2: Live Server with REST API & Microcontroller Support
-Run the included Python backend (uses standard library only — zero `pip install` required):
+## 📂 Project Structure
 
-```powershell
-cd C:\Users\abhin\.gemini\antigravity\scratch\rfid-attendance-system
+```text
+├── index.html                        # Web dashboard, virtual RFID terminal, charts & roster UI
+├── assets.js                         # Preloaded 81-student roster & embedded fallback images
+├── students.json                     # Student dataset (2025DAMBT11059 to 2025DAMBT11139)
+├── server.py                         # Zero-dependency Python REST API & SQLite backend
+├── generate_data.py                  # Script to regenerate students.json and assets.js
+├── firmware/
+│   └── esp32_rfid_attendance.ino     # ESP32 + MFRC522 Arduino sketch
+├── assets/                           # Campus background & logo images
+└── .gitignore                        # Ignores local cache and runtime SQLite DB
+```
+
+---
+
+## 🚀 How to Run This Project
+
+### Option 1: View Online via GitHub Pages (Recommended for Sharing)
+Since `index.html` runs completely in the browser with `localStorage` fallback, you can host it directly from GitHub:
+1. Open your repository on GitHub and go to **Settings → Pages**.
+2. Under **Build and deployment**, select **Deploy from a branch**, choose `main` (and `/ (root)`), and click **Save**.
+3. Open the generated GitHub Pages URL in any browser to use the dashboard and virtual scanner immediately.
+
+### Option 2: Download & Open in Browser (No Installation Required)
+1. Clone or download this repository as a ZIP and extract it.
+2. Open `index.html` in any modern browser (Chrome, Edge, Firefox, Safari).
+
+### Option 3: Run Locally with Python Backend + Hardware API
+To test the SQLite database (`attendance.db`) and connect a physical ESP32 reader, run the included Python server on your own machine (uses Python's standard library—no `pip install` needed):
+
+```bash
+git clone <your-repository-url>
+cd <repository-folder>
 python server.py
 ```
 
-* **Web Dashboard:** Open [http://localhost:8000](http://localhost:8000)
-* **Hardware Scan Endpoint:** `POST http://localhost:8000/api/scan`
-
----
-
-## 📦 Project Architecture
-
-```
-rfid-attendance-system/
-├── index.html                 # Modern responsive dashboard & virtual terminal
-├── server.py                  # Python backend + REST API + SQLite persistence
-├── attendance.db              # Auto-created SQLite database for users & logs
-├── firmware/
-│   └── esp32_rfid_attendance.ino  # Production ESP32 + RC522 C++ Arduino sketch
-└── README.md                  # Documentation and hardware wiring guide
-```
-
----
-
-## ✨ Features
-
-1. **Live Attendance Dashboard:**
-   - Real-time stat counters: Total Enrolled, Present Today, On-Time, Late Arrivals, Absent, and Attendance Rate.
-   - Live stream of card swipes with color-coded badges (Green `IN`, Indigo `OUT`, Amber `LATE`).
-   - Interactive footfall traffic distribution chart (hourly check-ins vs check-outs).
-   - Department-wise attendance breakdown (doughnut chart).
-
-2. **Virtual RFID Reader / Simulator:**
-   - Visual hardware terminal mockup with animated RF coil sensing area.
-   - Audio feedback using Web Audio API (crisp confirmation tone for valid scans, error buzz for rejected cards).
-   - Pre-registered cards list for quick 1-click test tapping.
-   - Custom UID hex input to test unregistered / unknown cards.
-   - Mode toggles: `AUTO (IN/OUT alternate)`, `FORCE IN`, or `FORCE OUT`.
-
-3. **User & Card Enrollment:**
-   - Directory with member name, department, role, email, and card UID.
-   - Auto-fill UID feature from the last scanned unknown card.
-   - Filter and search by name, UID, or department.
-   - Add, edit, or delete registered cards.
-
-4. **Attendance Audit Logs & Reports:**
-   - Filter logs by status (`IN`, `OUT`, `LATE`), department, and keyword.
-   - One-click **Export to CSV** for spreadsheets (Excel, Google Sheets).
-   - Print-ready stylesheet for physical reports.
-
-5. **Shift Timing Rules:**
-   - Configurable work start time, late cutoff grace period, and closing time.
-   - Real-time evaluation of whether a check-in is considered `ON_TIME` or `LATE`.
+Once running on your machine, open **`http://localhost:8000`** in your browser.
 
 ---
 
 ## 🔌 Hardware Setup (ESP32 + MFRC522)
 
-### Wiring Diagram (SPI Mode):
-| MFRC522 Pin | ESP32 GPIO | Description |
+### Wiring (SPI Interface)
+
+| MFRC522 Pin | ESP32 GPIO | Notes |
 | :--- | :--- | :--- |
-| **3.3V (VCC)** | **3V3** | Power (⚠️ **Never connect to 5V!**) |
+| **3.3V** | **3V3** | Power (**do not connect to 5V**) |
 | **RST** | **GPIO 22** | Reset |
 | **GND** | **GND** | Ground |
 | **MISO** | **GPIO 19** | SPI Master In Slave Out |
 | **MOSI** | **GPIO 23** | SPI Master Out Slave In |
 | **SCK** | **GPIO 18** | SPI Clock |
 | **SDA (SS)** | **GPIO 21** | SPI Chip Select |
-| **Buzzer (+)** | **GPIO 4** | Positive lead of 5V/3.3V buzzer |
-| **LED Green** | **GPIO 2** | Onboard/External Success Indicator |
-| **LED Red** | **GPIO 15** | Access Denied / Warning Indicator |
+| **Buzzer (+)** | **GPIO 4** | Audio feedback buzzer |
+| **Green LED** | **GPIO 2** | Scan accepted indicator |
+| **Red LED** | **GPIO 15** | Access denied / error indicator |
 
-### Microcontroller Firmware:
-1. Open `firmware/esp32_rfid_attendance.ino` in the Arduino IDE.
-2. Install the **MFRC522** library by GithubCommunity via Arduino Library Manager.
-3. Update `WIFI_SSID`, `WIFI_PASSWORD`, and `SERVER_ENDPOINT` (e.g. `http://<YOUR_PC_IP>:8000/api/scan`).
-4. Select board **ESP32 Dev Module** and flash!
+### Flashing the Firmware
+1. Open `firmware/esp32_rfid_attendance.ino` in the **Arduino IDE**.
+2. Install the **MFRC522** library from the Arduino Library Manager.
+3. Update `WIFI_SSID`, `WIFI_PASSWORD`, and `SERVER_ENDPOINT` (using the local IP address of the PC running `server.py`, e.g. `http://<YOUR_PC_LAN_IP>:8000/api/scan`).
+4. Select **ESP32 Dev Module** and upload the sketch.
 
 ---
 
-## 📡 REST API Documentation
+## 📡 Backend REST API Reference
 
-### 1. RFID Card Scan (Microcontroller Webhook)
-* **Endpoint:** `POST /api/scan`
-* **Request Body:**
-  ```json
-  {
-    "uid": "E280689A"
-  }
-  ```
-* **Response (200 OK):**
-  ```json
-  {
-    "success": true,
-    "registered": true,
-    "uid": "E280689A",
-    "user": { "name": "Sarah Jenkins", "department": "Engineering" },
-    "scan_type": "IN",
-    "status": "ON_TIME",
-    "timestamp": "2026-11-22 09:15:30"
-  }
-  ```
+When `server.py` is running locally, the following endpoints are available:
 
-### 2. User Management
-* `GET /api/users` - Fetch list of registered users.
-* `POST /api/users` - Register a new user (`{ "uid", "name", "email", "department", "role" }`).
-* `DELETE /api/users/<uid>` - Unregister a card.
+| Method & Endpoint | Description |
+| :--- | :--- |
+| `POST /api/scan` | Logs a scan using `uid`, `rfid`, or `roll` (auto-toggles `IN`/`OUT` and evaluates `ON_TIME`/`LATE`). |
+| `GET /api/users` | Returns all 81 enrolled students ordered by roll number (`GET /api/students` is also supported). |
+| `GET /api/attendance` | Returns attendance logs (supports `?date=YYYY-MM-DD` or `?date=all`). |
+| `GET /api/stats` | Returns live attendance totals, turnout percentage, and Section A/B counts. |
+| `GET /api/settings` | Returns configured timing rules. |
+| `POST /api/clear_logs` | Clears recorded attendance logs in SQLite. |
 
-### 3. Attendance Logs
-* `GET /api/attendance?date=YYYY-MM-DD` - Fetch attendance logs for a specific day or `date=all`.
-* `GET /api/stats` - Fetch real-time metrics and department breakdown.
+### Example Scan Request (`POST /api/scan`)
+```json
+{
+  "uid": "E28011059"
+}
+```
+*(You can also send `"roll": "2025DAMBT11059"` or `"force_type": "IN"` / `"OUT"`.)*
+
+---
+
+## 🛠️ Tech Stack
+
+- **Frontend:** HTML5, Tailwind CSS, JavaScript (ES6+), Chart.js, FontAwesome, Web Audio API, LocalStorage
+- **Backend:** Python (`http.server`, `sqlite3`, `json`)
+- **Hardware / Firmware:** ESP32, MFRC522 RFID Reader (`WiFi.h`, `HTTPClient.h`, `SPI.h`, `MFRC522.h`)
