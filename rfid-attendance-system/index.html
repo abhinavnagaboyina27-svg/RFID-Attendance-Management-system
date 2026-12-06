@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VVIT University - RFID Attendance Management System | DAMBT 2025</title>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Assets & Students Data -->
+  <script src="assets.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            // VVIT Official Logo Terracotta/Coral Palette (sampled from logo #E77E69)
+            vvit: {
+              50: '#fdf6f4',
+              100: '#fbece7',
+              200: '#f8d9d1',
+              300: '#f1b8aa',
+              400: '#e9917d',
+              500: '#e77e69', /* Exact Logo Coral */
+              600: '#d75a42',
+              700: '#b4442e',
+              800: '#943b29',
+              900: '#7a3426',
+              950: '#421710',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.15); opacity: 0.25; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+    .rfid-wave {
+      animation: pulse-ring 2.4s infinite ease-in-out;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(241, 245, 249, 0.8);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printReportArea, #printReportArea * {
+        visibility: visible;
+      }
+      #printReportArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        color: #000 !important;
+        background: #fff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col font-sans antialiased selection:bg-vvit-500 selection:text-white relative bg-slate-100">
+
+  <!-- ============================================================== -->
+  <!-- 2560x1440 ULTRA-HD FULL-PAGE CAMPUS BACKGROUND -->
+  <!-- ============================================================== -->
+  <div id="fullPageCampusBg" class="fixed inset-0 z-[-1] pointer-events-none overflow-hidden no-print">
+    <!-- Crisp, high-resolution original image from official VVIT portal -->
+    <img id="campusFullBgImg" src="assets/campus.jpg" alt="VVIT University Campus Background" class="w-full h-full object-cover object-center filter contrast-[1.05] brightness-[1.0] transition-all duration-700" onerror="this.onerror=null; if(typeof CAMPUS_IMG_B64 !== 'undefined') this.src=CAMPUS_IMG_B64;">
+    <!-- Gentle, balanced light tint (retains complete image clarity & makes cards pop) -->
+    <div id="bgOverlayTint" class="absolute inset-0 bg-gradient-to-b from-white/20 via-white/30 to-white/45 transition-all duration-300"></div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- LIGHT BRANDED UNIVERSITY NAVBAR -->
+  <!-- ============================================================== -->
+  <header class="border-b border-slate-200/90 bg-white/95 backdrop-blur-md sticky top-0 z-50 px-4 lg:px-8 py-3 flex items-center justify-between shadow-sm no-print">
+    <div class="flex items-center space-x-3.5">
+      <!-- VVIT College Logo Container -->
+      <div class="bg-white p-1 rounded-xl border border-slate-200 shadow-sm flex items-center justify-center h-12 w-16 overflow-hidden">
+        <img id="headerLogoImg" src="assets/logo.png" alt="VVIT University Logo" class="max-h-full max-w-full object-contain" onerror="this.onerror=null; if(typeof LOGO_IMG_B64 !== 'undefined') this.src=LOGO_IMG_B64;">
+      </div>
+      <div>
+        <div class="flex items-center space-x-2">
+          <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 flex items-center">
+            <span>VVIT UNIVERSITY</span>
+            <span class="ml-2 text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-vvit-50 text-vvit-600 border border-vvit-200 font-bold uppercase">DAMBT 2025</span>
+          </h1>
+        </div>
+        <p class="text-[11px] text-slate-500 font-medium truncate max-w-xs sm:max-w-md">Vasireddy Venkatadri International Technological University</p>
+      </div>
+    </div>
+
+    <!-- Live Status, Background Clarity Toggle, Clock & Terminal Shortcut -->
+    <div class="flex items-center space-x-2.5 sm:space-x-4">
+      
+      <!-- Background Clarity Controller -->
+      <div class="hidden lg:flex items-center space-x-1.5 bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs">
+        <i class="fa-solid fa-image text-vvit-500 text-[11px]"></i>
+        <span class="text-[11px] font-semibold text-slate-600">BG:</span>
+        <button onclick="setBgClarity('vivid')" id="btnBg-vivid" class="px-2 py-0.5 rounded text-[10px] font-bold bg-vvit-500 text-white transition-all shadow-xs" title="Maximum Clarity">Vivid</button>
+        <button onclick="setBgClarity('balanced')" id="btnBg-balanced" class="px-2 py-0.5 rounded text-[10px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-all" title="Balanced">Balanced</button>
+        <button onclick="setBgClarity('soft')" id="btnBg-soft" class="px-2 py-0.5 rounded text-[10px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-all" title="Soft Overlay">Soft</button>
+      </div>
+
+      <div class="hidden sm:flex items-center space-x-2 bg-slate-50/90 px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs">
+        <span class="relative flex h-2.5 w-2.5">
+          <span id="statusPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span id="statusDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+        </span>
+        <span id="backendModeBadge" class="text-xs font-semibold text-slate-700">Gate Terminal Active</span>
+      </div>
+
+      <div class="hidden md:flex flex-col text-right">
+        <span id="liveTime" class="font-mono text-sm font-bold text-slate-800">00:00:00 AM</span>
+        <span id="liveDate" class="text-[11px] text-slate-500 font-medium">Loading date...</span>
+      </div>
+
+      <!-- Quick Action: Terminal Tap -->
+      <button onclick="switchTab('simulator')" class="flex items-center space-x-2 bg-gradient-to-r from-vvit-500 to-vvit-600 hover:from-vvit-600 hover:to-vvit-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-md shadow-vvit-500/25 transition-all hover:scale-105 active:scale-95">
+        <i class="fa-solid fa-wifi text-sm"></i>
+        <span>Gate Reader</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================================================== -->
+  <!-- NAVIGATION TABS -->
+  <!-- ============================================================== -->
+  <nav class="border-b border-slate-200/90 bg-white/90 backdrop-blur-md px-4 lg:px-8 py-2.5 no-print shadow-xs">
+    <div class="flex items-center space-x-2 overflow-x-auto custom-scrollbar">
+      <button onclick="switchTab('dashboard')" id="tabBtn-dashboard" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-2 bg-vvit-500 text-white shadow-sm">
+        <i class="fa-solid fa-chart-pie"></i>
+        <span>Live Dashboard</span>
+      </button>
+
+      <button onclick="switchTab('simulator')" id="tabBtn-simulator" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+        <i class="fa-solid fa-microchip"></i>
+        <span>Gate Scanner</span>
+      </button>
+
+      <button onclick="switchTab('roster')" id="tabBtn-roster" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+        <i class="fa-solid fa-users"></i>
+        <span>Class Roster (81 Students)</span>
+      </button>
+
+      <button onclick="switchTab('logs')" id="tabBtn-logs" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+        <i class="fa-solid fa-clipboard-check"></i>
+        <span>Attendance Records & Export</span>
+      </button>
+
+      <button onclick="switchTab('hardware')" id="tabBtn-hardware" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+        <i class="fa-solid fa-code"></i>
+        <span>ESP32 Hardware Guide</span>
+      </button>
+
+      <button onclick="switchTab('settings')" id="tabBtn-settings" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+        <i class="fa-solid fa-sliders"></i>
+        <span>College Timings</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ============================================================== -->
+  <!-- MAIN CONTENT AREA -->
+  <!-- ============================================================== -->
+  <main class="flex-1 p-4 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
+
+    <!-- ============================================================== -->
+    <!-- HIGH-CLARITY CAMPUS HERO SHOWCASE (2560x1440 ULTRA-HD) -->
+    <!-- ============================================================== -->
+    <section class="relative rounded-3xl overflow-hidden border border-slate-200 shadow-xl bg-white no-print">
+      <div class="grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[240px]">
+        
+        <!-- Left: Text Information Card (7 cols) -->
+        <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-4 bg-gradient-to-r from-white via-white to-white/95 z-10">
+          <div class="space-y-2.5">
+            <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-vvit-100 border border-vvit-300 text-vvit-700 text-xs font-bold shadow-xs">
+              <i class="fa-solid fa-graduation-cap"></i>
+              <span>Department of DAMBT &bull; Batch 2025</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              VVIT University Campus Attendance System
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
+              Automated RFID gate attendance system tracking 81 enrolled students across Section A & B 
+              (Roll No. Range: <span class="text-vvit-700 font-mono font-bold bg-vvit-100 px-1.5 py-0.5 rounded">2025DAMBT11059</span> to <span class="text-vvit-700 font-mono font-bold bg-vvit-100 px-1.5 py-0.5 rounded">2025DAMBT11139</span>).
+            </p>
+          </div>
+
+          <!-- Quick Stats Pill -->
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <div class="flex items-center space-x-2 bg-slate-50 border border-slate-200 px-3.5 py-1.5 rounded-xl shadow-2xs">
+              <i class="fa-solid fa-users text-vvit-500 text-xs"></i>
+              <span class="text-xs font-bold text-slate-800">81 Enrolled</span>
+            </div>
+            <div class="flex items-center space-x-2 bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-xl shadow-2xs">
+              <i class="fa-solid fa-clock text-amber-600 text-xs"></i>
+              <span class="text-xs font-bold text-amber-800">09:30 AM Cutoff</span>
+            </div>
+            <div class="flex items-center space-x-2 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-xl shadow-2xs">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+              <span class="text-xs font-bold text-emerald-700">Gate #1 Scanner Active</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Crystal-Clear Ultra-HD Campus Photo Showcase (5 cols) -->
+        <div class="lg:col-span-5 relative min-h-[220px] overflow-hidden group bg-slate-900">
+          <img id="heroCampusImg" src="assets/campus.jpg" alt="VVIT University Academic Complex" class="w-full h-full object-cover object-center filter contrast-[1.05] brightness-[1.0] group-hover:scale-105 transition-transform duration-700" onerror="this.onerror=null; if(typeof CAMPUS_IMG_B64 !== 'undefined') this.src=CAMPUS_IMG_B64;">
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent"></div>
+          
+          <!-- View Angle Controls -->
+          <div class="absolute top-3 right-3 flex items-center space-x-1 bg-black/50 backdrop-blur-md p-1 rounded-xl text-[10px] text-white">
+            <button onclick="switchCampusView('university_block.jpg')" class="px-2 py-0.5 rounded hover:bg-white/20 transition-all font-mono">Render</button>
+            <button onclick="switchCampusView('campus_img.jpg')" class="px-2 py-0.5 rounded hover:bg-white/20 transition-all font-mono">Campus</button>
+            <button onclick="switchCampusView('slider_1.jpg')" class="px-2 py-0.5 rounded hover:bg-white/20 transition-all font-mono">Wide</button>
+          </div>
+
+          <div class="absolute bottom-3 left-4 right-4 text-white flex items-center justify-between">
+            <span class="text-xs font-bold font-mono tracking-wide drop-shadow-md">
+              <i class="fa-solid fa-building-columns mr-1.5 text-vvit-400"></i> VVIT University Academic Complex
+            </span>
+            <span class="text-[10px] bg-vvit-500 px-2 py-0.5 rounded text-white font-mono font-bold shadow-xs">2.5K Ultra HD</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- TAB 1: LIVE DASHBOARD -->
+    <!-- ============================================================== -->
+    <section id="tab-dashboard" class="tab-content space-y-6">
+      
+      <!-- Metrics Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <!-- Total Students -->
+        <div class="bg-white/95 backdrop-blur-md border border-slate-200 p-4 rounded-2xl shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-semibold mb-1.5">
+            <span>Class Strength</span>
+            <i class="fa-solid fa-users text-slate-400"></i>
+          </div>
+          <div id="statTotalUsers" class="text-2xl font-extrabold font-mono text-slate-900">81</div>
+          <p class="text-[10px] text-slate-500 mt-1">Roll 11059 to 11139</p>
+        </div>
+
+        <!-- Present Today -->
+        <div class="bg-emerald-50/90 backdrop-blur-md border border-emerald-200 p-4 rounded-2xl shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between text-emerald-700 text-xs font-bold mb-1.5">
+            <span>Present Today</span>
+            <i class="fa-solid fa-circle-check text-emerald-500"></i>
+          </div>
+          <div id="statPresentToday" class="text-2xl font-extrabold font-mono text-emerald-700">0</div>
+          <p id="statAttendanceRate" class="text-[10px] text-emerald-600 font-semibold mt-1">0% Turnout</p>
+        </div>
+
+        <!-- On Time -->
+        <div class="bg-white/95 backdrop-blur-md border border-slate-200 p-4 rounded-2xl shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-semibold mb-1.5">
+            <span>On-Time Entry</span>
+            <i class="fa-solid fa-clock text-emerald-600"></i>
+          </div>
+          <div id="statOnTime" class="text-2xl font-extrabold font-mono text-slate-800">0</div>
+          <p class="text-[10px] text-slate-500 mt-1">Before 09:30 AM</p>
+        </div>
+
+        <!-- Late Arrivals -->
+        <div class="bg-amber-50/90 backdrop-blur-md border border-amber-200 p-4 rounded-2xl shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between text-amber-800 text-xs font-bold mb-1.5">
+            <span>Late Arrivals</span>
+            <i class="fa-solid fa-triangle-exclamation text-amber-500"></i>
+          </div>
+          <div id="statLateToday" class="text-2xl font-extrabold font-mono text-amber-700">0</div>
+          <p class="text-[10px] text-amber-700 font-medium mt-1">Marked Grace/Late</p>
+        </div>
+
+        <!-- Absent -->
+        <div class="bg-rose-50/90 backdrop-blur-md border border-rose-200 p-4 rounded-2xl shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between text-rose-800 text-xs font-bold mb-1.5">
+            <span>Absent / Pending</span>
+            <i class="fa-solid fa-user-xmark text-rose-500"></i>
+          </div>
+          <div id="statAbsentToday" class="text-2xl font-extrabold font-mono text-rose-700">0</div>
+          <p class="text-[10px] text-rose-600 font-medium mt-1">Not scanned yet</p>
+        </div>
+
+        <!-- Total Swipes -->
+        <div class="bg-white/95 backdrop-blur-md border border-slate-200 p-4 rounded-2xl shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-semibold mb-1.5">
+            <span>Total Swipes</span>
+            <i class="fa-solid fa-id-card-clip text-vvit-500"></i>
+          </div>
+          <div id="statTotalSwipes" class="text-2xl font-extrabold font-mono text-slate-800">0</div>
+          <p class="text-[10px] text-slate-500 mt-1">Gate In & Out activity</p>
+        </div>
+      </div>
+
+      <!-- Live Feed & Visual Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Live RFID Swiping Feed (Left 1 col) -->
+        <div class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl p-5 flex flex-col h-[520px] shadow-sm">
+          <div class="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-3">
+            <div class="flex items-center space-x-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <h3 class="font-bold text-sm text-slate-900">Live Gate Swipes</h3>
+            </div>
+            <span class="text-xs text-slate-500 font-mono font-medium" id="feedCounter">0 events</span>
+          </div>
+
+          <!-- Feed List Scrollable -->
+          <div id="liveFeedList" class="flex-1 overflow-y-auto space-y-2.5 pr-1 custom-scrollbar">
+            <!-- Dynamic Feed Items Inserted Here -->
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between font-medium">
+            <span><i class="fa-solid fa-tower-broadcast text-vvit-500 mr-1"></i> Main Gate ESP32</span>
+            <button onclick="switchTab('simulator')" class="text-vvit-600 hover:text-vvit-700 font-bold">Test Swipe &rarr;</button>
+          </div>
+        </div>
+
+        <!-- Charts (Right 2 cols) -->
+        <div class="lg:col-span-2 space-y-6">
+          
+          <!-- Hourly Footfall Traffic Chart -->
+          <div class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">Gate Traffic Distribution</h3>
+                <p class="text-xs text-slate-500">Hourly student check-ins and check-outs</p>
+              </div>
+              <div class="flex items-center space-x-3 text-xs font-semibold">
+                <span class="flex items-center text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1.5"></span>Check In</span>
+                <span class="flex items-center text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-vvit-500 mr-1.5"></span>Check Out</span>
+              </div>
+            </div>
+            <div class="h-48 relative">
+              <canvas id="trafficChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Section A vs Section B Breakdown -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <div class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl p-5 shadow-sm">
+              <h3 class="font-bold text-sm text-slate-900 mb-1">Section Turnout Ratio</h3>
+              <p class="text-xs text-slate-500 mb-3">Section A (11059-11099) vs Section B (11100-11139)</p>
+              <div class="h-44 relative flex items-center justify-center">
+                <canvas id="sectionChart"></canvas>
+              </div>
+            </div>
+
+            <!-- College Policy Summary Card -->
+            <div class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl p-5 flex flex-col justify-between shadow-sm">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900 mb-1">DAMBT Attendance Policy</h3>
+                <p class="text-xs text-slate-500 mb-3">Academic Regulations 2025-2026</p>
+                
+                <div class="space-y-2 text-xs">
+                  <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
+                    <span class="text-slate-500">First Bell (Start):</span>
+                    <span class="font-mono font-bold text-slate-800" id="summaryWorkStart">09:00 AM</span>
+                  </div>
+                  <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
+                    <span class="text-slate-500">Late Grace Cutoff:</span>
+                    <span class="font-mono font-bold text-amber-600" id="summaryLateCutoff">09:30 AM</span>
+                  </div>
+                  <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
+                    <span class="text-slate-500">College Closes:</span>
+                    <span class="font-mono font-bold text-slate-800" id="summaryWorkEnd">04:30 PM</span>
+                  </div>
+                  <div class="flex justify-between items-center py-1.5">
+                    <span class="text-slate-500">Min. Attendance Req:</span>
+                    <span class="font-bold text-vvit-600">75% Mandatory</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-3">
+                <button onclick="switchTab('roster')" class="w-full text-center text-xs py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-all font-semibold">
+                  View Full Class Roster &rarr;
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- TAB 2: RFID GATE TERMINAL SIMULATOR -->
+    <!-- ============================================================== -->
+    <section id="tab-simulator" class="tab-content hidden space-y-6">
+      <div class="max-w-4xl mx-auto space-y-6">
+        
+        <div class="bg-gradient-to-r from-vvit-50/95 via-white/95 to-vvit-50/95 border border-vvit-200 rounded-3xl p-6 text-center relative overflow-hidden shadow-sm backdrop-blur-md">
+          <span class="text-xs uppercase font-mono tracking-widest text-vvit-600 font-bold mb-1 block">Hardware Emulation</span>
+          <h2 class="text-xl font-extrabold text-slate-900 mb-2">VVIT Main Gate RFID Scanner Simulator</h2>
+          <p class="text-xs text-slate-600 max-w-xl mx-auto font-medium">
+            Test student attendance logging instantly! Tap any enrolled student card below, enter their roll number (e.g. <span class="font-mono text-vvit-700 font-bold bg-vvit-100 px-1 rounded">2025DAMBT11059</span> or <span class="font-mono text-vvit-700 font-bold bg-vvit-100 px-1 rounded">11059</span>), or test an unregistered card.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          
+          <!-- Left: Hardware Terminal Mockup -->
+          <div class="bg-white/95 backdrop-blur-md border-2 border-slate-200 rounded-3xl p-6 shadow-md relative flex flex-col justify-between">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div class="flex items-center space-x-2">
+                <div class="w-3 h-3 rounded-full bg-vvit-500"></div>
+                <span class="text-xs font-mono font-bold tracking-wider text-slate-700">VVIT GATE-01 MFRC522</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="text-[10px] text-slate-400 font-mono font-bold">STATUS LED</span>
+                <div id="terminalLED" class="w-3.5 h-3.5 rounded-full bg-slate-300 transition-all duration-300 shadow-sm"></div>
+              </div>
+            </div>
+
+            <!-- Terminal Screen -->
+            <div class="my-6 bg-slate-900 border border-slate-800 rounded-2xl p-4 font-mono shadow-inner text-emerald-400 relative">
+              <div class="text-[10px] text-slate-400 flex justify-between border-b border-slate-800 pb-1 mb-2">
+                <span>16x2 I2C OLED SCREEN</span>
+                <span id="terminalTime">00:00:00</span>
+              </div>
+              <div id="lcdLine1" class="text-sm font-bold tracking-wide text-emerald-400 truncate">READY TO SCAN</div>
+              <div id="lcdLine2" class="text-xs text-slate-400 truncate mt-1">TAP CARD OR ENTER ROLL</div>
+            </div>
+
+            <!-- RFID Coil Sensing Area -->
+            <div id="rfidCoilTarget" class="relative group cursor-pointer border-2 border-dashed border-vvit-300 rounded-2xl p-8 flex flex-col items-center justify-center hover:border-vvit-500 transition-all bg-vvit-50/50 hover:bg-vvit-100/50">
+              <div class="rfid-wave absolute w-24 h-24 rounded-full border border-vvit-400"></div>
+              <div class="w-16 h-16 rounded-2xl bg-vvit-100 border border-vvit-300 flex items-center justify-center text-vvit-600 mb-3 shadow-sm group-hover:scale-110 transition-transform">
+                <i class="fa-solid fa-wifi text-2xl rotate-90"></i>
+              </div>
+              <span class="font-extrabold text-sm text-slate-800">CAMPUS RFID SENSOR</span>
+              <span class="text-[11px] text-slate-500 mt-0.5">Click student card or enter roll number</span>
+            </div>
+
+            <!-- Scan Mode Selector -->
+            <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-500 font-semibold">Gate Direction:</span>
+              <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 space-x-1 font-mono">
+                <button onclick="setScanMode('AUTO')" id="modeBtn-AUTO" class="px-2.5 py-1 rounded-lg bg-vvit-500 text-white font-bold shadow-xs">AUTO (IN/OUT)</button>
+                <button onclick="setScanMode('IN')" id="modeBtn-IN" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-semibold">FORCE IN</button>
+                <button onclick="setScanMode('OUT')" id="modeBtn-OUT" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-semibold">FORCE OUT</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Interactive Roll Number / Card Tap Pad -->
+          <div class="space-y-5 flex flex-col justify-between">
+            
+            <!-- Quick Roll Number Input -->
+            <div class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl p-5 shadow-sm">
+              <h3 class="font-bold text-sm text-slate-900 mb-1">Scan by Roll No. or Card UID</h3>
+              <p class="text-xs text-slate-500 mb-3">Type roll number (e.g. <span class="font-mono text-vvit-700 font-bold">2025DAMBT11059</span> or <span class="font-mono text-vvit-700 font-bold">11059</span>) or Hex UID</p>
+
+              <div class="flex space-x-2">
+                <div class="relative flex-1">
+                  <input type="text" id="customUidInput" maxlength="20" placeholder="e.g. 2025DAMBT11059 or 11059" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-mono uppercase text-slate-900 placeholder-slate-400 focus:outline-none focus:border-vvit-500 focus:bg-white">
+                </div>
+                <button onclick="tapCustomCard()" class="bg-vvit-500 hover:bg-vvit-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition-all flex items-center space-x-1.5 active:scale-95 shadow-sm shadow-vvit-500/30">
+                  <i class="fa-solid fa-bolt"></i>
+                  <span>Scan</span>
+                </button>
+                <button onclick="pickRandomStudent()" title="Pick Random Student" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2.5 rounded-xl text-xs font-bold">
+                  <i class="fa-solid fa-dice"></i>
+                </button>
+              </div>
+
+              <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                <span>Hardware Audio Buzzer:</span>
+                <label class="flex items-center cursor-pointer">
+                  <input type="checkbox" id="soundToggle" checked class="sr-only peer">
+                  <div class="w-8 h-4 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-vvit-500 relative"></div>
+                  <span class="ml-2 text-slate-700 font-mono text-[10px] font-bold">BEEP ON</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Quick Tap Students from Roster -->
+            <div class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-sm text-slate-900">Quick Tap Student Cards</h3>
+                <span class="text-[11px] text-slate-500 font-medium">Click to swipe</span>
+              </div>
+
+              <div id="quickCardList" class="space-y-2 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- TAB 3: CLASS ROSTER (81 STUDENTS) -->
+    <!-- ============================================================== -->
+    <section id="tab-roster" class="tab-content hidden space-y-6">
+      <div class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl p-6 shadow-sm">
+        
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+          <div>
+            <div class="flex items-center space-x-2">
+              <h2 class="text-lg font-extrabold text-slate-900">DAMBT Batch 2025 Class Roster</h2>
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-vvit-100 text-vvit-700 border border-vvit-200">81 Students</span>
+            </div>
+            <p class="text-xs text-slate-500">Roll numbers 2025DAMBT11059 to 2025DAMBT11139 &bull; Vasireddy Venkatadri International Technological University</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Filter Section -->
+            <select id="rosterSectionFilter" onchange="filterStudents()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-vvit-500">
+              <option value="ALL">All Sections</option>
+              <option value="Section A">Section A (11059 - 11099)</option>
+              <option value="Section B">Section B (11100 - 11139)</option>
+            </select>
+
+            <!-- Filter Status -->
+            <select id="rosterStatusFilter" onchange="filterStudents()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-vvit-500">
+              <option value="ALL">All Status</option>
+              <option value="PRESENT">Present Today</option>
+              <option value="LATE">Late Arrivals</option>
+              <option value="ABSENT">Absent / Pending</option>
+            </select>
+
+            <!-- Search box -->
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-xs"></i>
+              <input type="text" id="rosterSearchInput" oninput="filterStudents()" placeholder="Search roll no, name, UID..." class="bg-slate-50 border border-slate-300 rounded-xl pl-8 pr-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-vvit-500 focus:bg-white w-48 sm:w-56 font-medium">
+            </div>
+          </div>
+        </div>
+
+        <!-- Student Table -->
+        <div class="overflow-x-auto custom-scrollbar mt-4">
+          <table class="w-full text-left text-xs">
+            <thead class="text-slate-500 border-b border-slate-200 font-mono text-[11px] uppercase bg-slate-50/80">
+              <tr>
+                <th class="py-3 px-4">Roll Number</th>
+                <th class="py-3 px-4">Student Name</th>
+                <th class="py-3 px-4">RFID UID</th>
+                <th class="py-3 px-4">Branch & Section</th>
+                <th class="py-3 px-4">Today's Status</th>
+                <th class="py-3 px-4 text-right">Quick Scan</th>
+              </tr>
+            </thead>
+            <tbody id="studentTableBody" class="divide-y divide-slate-100 font-medium">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="noStudentsNotice" class="hidden text-center py-12 text-slate-500 text-xs font-medium">
+          No students found matching your filters.
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- TAB 4: ATTENDANCE RECORDS & OFFICIAL EXPORT -->
+    <!-- ============================================================== -->
+    <section id="tab-logs" class="tab-content hidden space-y-6">
+      <div id="printReportArea" class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl p-6 shadow-sm">
+        
+        <!-- College Header for Print Mode -->
+        <div class="hidden print:block mb-6 text-center border-b-2 border-black pb-4">
+          <h1 class="text-xl font-extrabold uppercase">Vasireddy Venkatadri International Technological University (VVIT)</h1>
+          <h2 class="text-sm font-semibold">Department of DAMBT &bull; Batch 2025-2029</h2>
+          <p class="text-xs">Official Daily Attendance Report &bull; Roll No: 2025DAMBT11059 to 2025DAMBT11139</p>
+          <p class="text-xs font-mono mt-1">Generated: <span id="printReportDate"></span></p>
+        </div>
+
+        <!-- Header Filter Bar (Screen only) -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-100 no-print">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Daily Attendance Records</h2>
+            <p class="text-xs text-slate-500">Audit logs with roll numbers, swipe timestamps, and status</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="logStatusFilter" onchange="renderLogsTable()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-vvit-500">
+              <option value="ALL">All Entries</option>
+              <option value="IN">Check In Only</option>
+              <option value="OUT">Check Out Only</option>
+              <option value="LATE">Late Only</option>
+            </select>
+
+            <input type="text" id="logSearchInput" oninput="renderLogsTable()" placeholder="Search records..." class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-vvit-500 w-36 sm:w-44 font-medium">
+
+            <!-- Export Buttons -->
+            <button onclick="exportLogsToCSV()" class="bg-vvit-500 hover:bg-vvit-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 shadow-sm shadow-vvit-500/20">
+              <i class="fa-solid fa-file-csv text-white"></i>
+              <span>Export CSV</span>
+            </button>
+
+            <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-bold transition-all" title="Print Official Sheet">
+              <i class="fa-solid fa-print"></i>
+            </button>
+
+            <button onclick="confirmClearLogs()" class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 px-3 py-2 rounded-xl text-xs font-bold transition-all" title="Reset Logs">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Table View -->
+        <div class="overflow-x-auto custom-scrollbar mt-4">
+          <table class="w-full text-left text-xs">
+            <thead class="text-slate-500 border-b border-slate-200 font-mono text-[11px] uppercase bg-slate-50/80 print:text-black print:border-gray-400">
+              <tr>
+                <th class="py-3 px-4">Timestamp</th>
+                <th class="py-3 px-4">Roll Number</th>
+                <th class="py-3 px-4">Student Name</th>
+                <th class="py-3 px-4">Branch / Section</th>
+                <th class="py-3 px-4">Scan Type</th>
+                <th class="py-3 px-4">Attendance Status</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody" class="divide-y divide-slate-100 print:divide-gray-300 print:text-black">
+              <!-- Logs populated here -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="noLogsNotice" class="hidden text-center py-12 text-slate-500 text-xs font-medium">
+          No attendance records found.
+        </div>
+
+        <!-- Print Mode Signatures -->
+        <div class="hidden print:flex justify-between pt-16 px-4 text-xs font-bold text-black border-t border-gray-400 mt-8">
+          <div>Faculty In-Charge</div>
+          <div>Head of Department (DAMBT)</div>
+          <div>Principal / Dean</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- TAB 5: HARDWARE INTEGRATION & ESP32 GUIDE -->
+    <!-- ============================================================== -->
+    <section id="tab-hardware" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Hardware Wiring -->
+        <div class="space-y-6">
+          <div class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl p-5 shadow-sm">
+            <h3 class="font-bold text-sm text-slate-900 mb-1">ESP32 + RC522 Gate Wiring</h3>
+            <p class="text-xs text-slate-500 mb-4">Hardware SPI connections for campus gate terminal</p>
+
+            <div class="overflow-hidden rounded-xl border border-slate-200 text-xs">
+              <table class="w-full text-left">
+                <thead class="bg-slate-50 font-mono text-[10px] text-slate-500">
+                  <tr>
+                    <th class="p-2.5">RC522</th>
+                    <th class="p-2.5">ESP32</th>
+                    <th class="p-2.5">Remarks</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-mono text-slate-700 text-[11px]">
+                  <tr><td class="p-2 text-vvit-600 font-bold">3.3V</td><td class="p-2 font-bold">3V3</td><td class="p-2 text-rose-600">Never use 5V!</td></tr>
+                  <tr><td class="p-2 text-vvit-600 font-bold">RST</td><td class="p-2">GPIO 22</td><td class="p-2 text-slate-500">Reset</td></tr>
+                  <tr><td class="p-2 text-vvit-600 font-bold">GND</td><td class="p-2">GND</td><td class="p-2 text-slate-500">Common Ground</td></tr>
+                  <tr><td class="p-2 text-vvit-600 font-bold">MISO</td><td class="p-2">GPIO 19</td><td class="p-2 text-slate-500">SPI MISO</td></tr>
+                  <tr><td class="p-2 text-vvit-600 font-bold">MOSI</td><td class="p-2">GPIO 23</td><td class="p-2 text-slate-500">SPI MOSI</td></tr>
+                  <tr><td class="p-2 text-vvit-600 font-bold">SCK</td><td class="p-2">GPIO 18</td><td class="p-2 text-slate-500">SPI Clock</td></tr>
+                  <tr><td class="p-2 text-vvit-600 font-bold">SDA (SS)</td><td class="p-2">GPIO 21</td><td class="p-2 text-slate-500">Chip Select</td></tr>
+                  <tr><td class="p-2 text-emerald-600 font-bold">Buzzer</td><td class="p-2">GPIO 4</td><td class="p-2 text-slate-500">Audio Feedback</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl p-5 shadow-sm">
+            <h3 class="font-bold text-sm text-slate-900 mb-2">Gate Scanner API</h3>
+            <p class="text-xs text-slate-500 mb-3">Accepts either RFID UID or Roll Number:</p>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 font-mono text-[11px] text-slate-700 space-y-2">
+              <div class="text-emerald-600 font-bold">POST /api/scan</div>
+              <pre class="text-vvit-600 font-semibold">{
+  "uid": "E28011059"
+  // OR: "roll": "2025DAMBT11059"
+}</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Code Viewer -->
+        <div class="lg:col-span-2 bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl p-5 flex flex-col shadow-sm">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900">ESP32 Gate Firmware (esp32_rfid_attendance.ino)</h3>
+              <p class="text-xs text-slate-500">Ready to flash with Arduino IDE for VVIT campus gates</p>
+            </div>
+            <button onclick="copyArduinoCode()" id="copyCodeBtn" class="bg-vvit-500 hover:bg-vvit-600 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all shadow-xs">
+              <i class="fa-solid fa-copy"></i>
+              <span>Copy Code</span>
+            </button>
+          </div>
+
+          <div class="flex-1 bg-slate-900 rounded-2xl p-4 border border-slate-800 overflow-x-auto font-mono text-xs text-slate-300 custom-scrollbar leading-relaxed max-h-96">
+            <pre id="arduinoCodeSnippet"><code>#include &lt;WiFi.h&gt;
+#include &lt;HTTPClient.h&gt;
+#include &lt;SPI.h&gt;
+#include &lt;MFRC522.h&gt;
+
+// --- VVIT CAMPUS GATE CONFIGURATION ---
+const char* WIFI_SSID     = "VVIT_STUDENT_WIFI";
+const char* WIFI_PASSWORD = "YOUR_PASSWORD";
+const char* SERVER_URL    = "http://192.168.1.8:8000/api/scan";
+
+#define SS_PIN     21
+#define RST_PIN    22
+#define BUZZER_PIN  4
+#define LED_GREEN   2
+
+MFRC522 mfrc522(SS_PIN, RST_PIN);
+
+void setup() {
+  Serial.begin(115200);
+  SPI.begin();
+  mfrc522.PCD_Init();
+  pinMode(BUZZER_PIN, OUTPUT);
+  pinMode(LED_GREEN, OUTPUT);
+
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  Serial.print("Connecting to VVIT Wi-Fi...");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("\n[OK] Connected! VVIT RFID Reader Ready.");
+  beep(100);
+}
+
+void loop() {
+  if (!mfrc522.PICC_IsNewCardPresent() || !mfrc522.PICC_ReadCardSerial()) {
+    delay(50);
+    return;
+  }
+
+  String uidStr = "";
+  for (byte i = 0; i &lt; mfrc522.uid.size; i++) {
+    if (mfrc522.uid.uidByte[i] &lt; 0x10) uidStr += "0";
+    uidStr += String(mfrc522.uid.uidByte[i], HEX);
+  }
+  uidStr.toUpperCase();
+  Serial.println("Card Scanned: " + uidStr);
+
+  if (WiFi.status() == WL_CONNECTED) {
+    HTTPClient http;
+    http.begin(SERVER_URL);
+    http.addHeader("Content-Type", "application/json");
+
+    String json = "{\"uid\":\"" + uidStr + "\"}";
+    int code = http.POST(json);
+
+    if (code == 200) {
+      digitalWrite(LED_GREEN, HIGH);
+      beep(150);
+      digitalWrite(LED_GREEN, LOW);
+    } else {
+      for (int i=0; i&lt;2; i++) { beep(80); delay(60); }
+    }
+    http.end();
+  }
+
+  mfrc522.PICC_HaltA();
+  mfrc522.PCD_StopCrypto1();
+  delay(1500);
+}
+
+void beep(int ms) {
+  digitalWrite(BUZZER_PIN, HIGH);
+  delay(ms);
+  digitalWrite(BUZZER_PIN, LOW);
+}</code></pre>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- TAB 6: SETTINGS -->
+    <!-- ============================================================== -->
+    <section id="tab-settings" class="tab-content hidden space-y-6">
+      <div class="max-w-2xl mx-auto bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl p-6 shadow-sm">
+        <h2 class="text-lg font-extrabold text-slate-900 mb-1">College Shift & Timing Rules</h2>
+        <p class="text-xs text-slate-500 mb-6">Manage grace periods and class start hours</p>
+
+        <form id="settingsForm" onsubmit="saveSettings(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">University Name</label>
+            <input type="text" id="settingOrgName" value="Vasireddy Venkatadri International Technological University" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-vvit-500 focus:bg-white">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Branch / Department</label>
+            <input type="text" id="settingDeptName" value="DAMBT - Department of Artificial Intelligence, Machine Learning & BioTech" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-vvit-500 focus:bg-white">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">First Bell (Start)</label>
+              <input type="time" id="settingWorkStart" value="09:00" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 font-mono font-bold focus:outline-none focus:border-vvit-500 focus:bg-white">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-amber-700 mb-1">Late Cutoff Grace</label>
+              <input type="time" id="settingLateCutoff" value="09:30" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-amber-700 font-mono font-bold focus:outline-none focus:border-vvit-500 focus:bg-white">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">College Closes</label>
+              <input type="time" id="settingWorkEnd" value="16:30" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 font-mono font-bold focus:outline-none focus:border-vvit-500 focus:bg-white">
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 flex justify-between items-center">
+            <button type="button" onclick="resetToDefaults()" class="text-xs text-slate-500 hover:text-slate-700 font-medium">
+              Reset to 81 Enrolled Students
+            </button>
+            <button type="submit" class="bg-vvit-500 hover:bg-vvit-600 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md shadow-vvit-500/25 transition-all">
+              Save Timing Rules
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+  <!-- APPLICATION LOGIC SCRIPT -->
+  <script>
+    // --- STATE INITIALIZATION ---
+    let appState = {
+      isBackendConnected: false,
+      scanMode: 'AUTO',
+      settings: {
+        organization_name: 'VVIT University - Vasireddy Venkatadri International Technological University',
+        department_name: 'DAMBT (Batch 2025)',
+        work_start: '09:00',
+        late_cutoff: '09:30',
+        work_end: '16:30'
+      },
+      students: [],
+      logs: []
+    };
+
+    let trafficChartInstance = null;
+    let sectionChartInstance = null;
+
+    // Switch between the 3 official Ultra-HD views
+    function switchCampusView(filename) {
+      const hero = document.getElementById('heroCampusImg');
+      const bg = document.getElementById('campusFullBgImg');
+      hero.src = `assets/${filename}`;
+      bg.src = `assets/${filename}`;
+      showToast(`Switched view: ${filename.replace('.jpg', '')}`, "info");
+    }
+
+    // Background Clarity Modes
+    function setBgClarity(mode) {
+      const tint = document.getElementById('bgOverlayTint');
+      const img = document.getElementById('campusFullBgImg');
+      const btns = ['vivid', 'balanced', 'soft'];
+
+      btns.forEach(b => {
+        const btn = document.getElementById(`btnBg-${b}`);
+        if (b === mode) {
+          btn.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-vvit-500 text-white transition-all shadow-xs";
+        } else {
+          btn.className = "px-2 py-0.5 rounded text-[10px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-all";
+        }
+      });
+
+      if (mode === 'vivid') {
+        // High clarity: 15% to 35% tint
+        tint.className = "absolute inset-0 bg-gradient-to-b from-white/10 via-white/20 to-white/35 transition-all duration-300";
+        img.className = "w-full h-full object-cover object-center filter contrast-[1.08] saturate-[1.15] brightness-[1.02] transition-all duration-500";
+      } else if (mode === 'balanced') {
+        // Balanced: 25% to 45% tint
+        tint.className = "absolute inset-0 bg-gradient-to-b from-white/20 via-white/30 to-white/45 transition-all duration-300";
+        img.className = "w-full h-full object-cover object-center filter contrast-[1.05] brightness-[1.0] transition-all duration-500";
+      } else if (mode === 'soft') {
+        // Soft overlay
+        tint.className = "absolute inset-0 bg-gradient-to-b from-white/50 via-white/60 to-white/70 transition-all duration-300";
+        img.className = "w-full h-full object-cover object-center filter contrast-[1.0] brightness-[1.0] transition-all duration-500";
+      }
+    }
+
+    // --- AUDIO SYNTHESIZER ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playBuzzer(isSuccess) {
+      if (!document.getElementById('soundToggle').checked) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      if (isSuccess) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1760, audioCtx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.15);
+      } else {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.3);
+      }
+    }
+
+    // --- ON LOAD ---
+    window.addEventListener('DOMContentLoaded', async () => {
+      startLiveClock();
+      loadInitialStudents();
+      await detectBackendServer();
+      renderAll();
+      initCharts();
+    });
+
+    function startLiveClock() {
+      const update = () => {
+        const now = new Date();
+        document.getElementById('liveTime').textContent = now.toLocaleTimeString();
+        document.getElementById('terminalTime').textContent = now.toLocaleTimeString();
+        document.getElementById('liveDate').textContent = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        const pr = document.getElementById('printReportDate');
+        if (pr) pr.textContent = now.toLocaleString();
+      };
+      update();
+      setInterval(update, 1000);
+    }
+
+    function loadInitialStudents() {
+      if (typeof VVIT_STUDENTS !== 'undefined' && Array.isArray(VVIT_STUDENTS)) {
+        appState.students = [...VVIT_STUDENTS];
+      }
+
+      const savedStudents = localStorage.getItem('vvit_students_2025');
+      const savedLogs = localStorage.getItem('vvit_logs_2025');
+      const savedSettings = localStorage.getItem('vvit_settings_2025');
+
+      if (savedStudents) {
+        const parsed = JSON.parse(savedStudents);
+        if (parsed.length >= 81) appState.students = parsed;
+      }
+      if (savedLogs) appState.logs = JSON.parse(savedLogs);
+      if (savedSettings) appState.settings = JSON.parse(savedSettings);
+
+      if (appState.logs.length === 0 && appState.students.length > 0) {
+        const todayStr = new Date().toISOString().split('T')[0];
+        appState.students.slice(0, 58).forEach((s, idx) => {
+          const isLate = (idx % 8 === 0);
+          const hour = 9;
+          const min = isLate ? (35 + (idx % 12)) : (idx % 26 + 3);
+          const sec = (idx * 9) % 60;
+          appState.logs.push({
+            roll: s.roll,
+            uid: s.uid,
+            user_name: s.name,
+            department: s.department,
+            section: s.section,
+            scan_type: 'IN',
+            status: isLate ? 'LATE' : 'ON_TIME',
+            timestamp: `${todayStr} ${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`,
+            date_str: todayStr
+          });
+        });
+        saveLocal();
+      }
+    }
+
+    function saveLocal() {
+      localStorage.setItem('vvit_students_2025', JSON.stringify(appState.students));
+      localStorage.setItem('vvit_logs_2025', JSON.stringify(appState.logs));
+      localStorage.setItem('vvit_settings_2025', JSON.stringify(appState.settings));
+    }
+
+    async function detectBackendServer() {
+      try {
+        const res = await fetch('/api/stats', { cache: 'no-store' });
+        if (res.ok) {
+          appState.isBackendConnected = true;
+          document.getElementById('backendModeBadge').textContent = "Server Online (Port 8000)";
+          document.getElementById('statusDot').className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500";
+          document.getElementById('statusPing').className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+          await syncFromBackend();
+          return;
+        }
+      } catch (e) {}
+      appState.isBackendConnected = false;
+      document.getElementById('backendModeBadge').textContent = "College Mode (81 Students)";
+      document.getElementById('statusDot').className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-vvit-500";
+      document.getElementById('statusPing').className = "hidden";
+    }
+
+    async function syncFromBackend() {
+      try {
+        const [usersRes, logsRes] = await Promise.all([
+          fetch('/api/users'),
+          fetch('/api/attendance?date=all')
+        ]);
+        const usersData = await usersRes.json();
+        const logsData = await logsRes.json();
+        if (usersData.users && usersData.users.length > 0) appState.students = usersData.users;
+        if (logsData.logs) appState.logs = logsData.logs;
+      } catch (err) {
+        console.error("Sync error:", err);
+      }
+    }
+
+    // --- NAVIGATION TABS ---
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-vvit-500', 'text-white', 'shadow-sm');
+        btn.classList.add('text-slate-600');
+      });
+
+      const target = document.getElementById(`tab-${tabId}`);
+      const targetBtn = document.getElementById(`tabBtn-${tabId}`);
+      if (target) target.classList.remove('hidden');
+      if (targetBtn) {
+        targetBtn.classList.add('bg-vvit-500', 'text-white', 'shadow-sm');
+        targetBtn.classList.remove('text-slate-600');
+      }
+
+      if (tabId === 'dashboard') {
+        updateCharts();
+      }
+    }
+
+    // --- RFID / ROLL NUMBER SCAN LOGIC ---
+    async function triggerCardScan(identifier) {
+      identifier = String(identifier).trim().toUpperCase();
+      const now = new Date();
+      const todayStr = now.toISOString().split('T')[0];
+      const timeStr = now.toTimeString().split(' ')[0].substring(0, 5);
+      const fullTimestamp = `${todayStr} ${now.toTimeString().split(' ')[0]}`;
+
+      if (appState.isBackendConnected) {
+        try {
+          const res = await fetch('/api/scan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ uid: identifier, force_type: appState.scanMode === 'AUTO' ? null : appState.scanMode })
+          });
+          const data = await res.json();
+          if (res.ok && data.success) {
+            handleScanSuccess(data.user, data.scan_type, data.status, identifier);
+          } else {
+            handleScanFailure(identifier, data.message || "Unregistered Student");
+          }
+          await syncFromBackend();
+          renderAll();
+          return;
+        } catch (e) {
+          console.warn("Backend error, falling back to local mode:", e);
+        }
+      }
+
+      const student = appState.students.find(s => 
+        s.uid === identifier || 
+        s.roll.toUpperCase() === identifier || 
+        s.roll.endsWith(identifier)
+      );
+
+      if (!student) {
+        handleScanFailure(identifier, "Unregistered Card / Roll No.");
+        return;
+      }
+
+      let scanType = "IN";
+      if (appState.scanMode !== 'AUTO') {
+        scanType = appState.scanMode;
+      } else {
+        const studentTodayLogs = appState.logs.filter(l => l.roll === student.roll && l.date_str === todayStr);
+        if (studentTodayLogs.length > 0) {
+          const lastLog = studentTodayLogs[0];
+          scanType = lastLog.scan_type === "IN" ? "OUT" : "IN";
+        }
+      }
+
+      let status = "REGULAR";
+      if (scanType === "IN") {
+        const lateThreshold = appState.settings.late_cutoff || "09:30";
+        status = timeStr > lateThreshold ? "LATE" : "ON_TIME";
+      }
+
+      const newLog = {
+        roll: student.roll,
+        uid: student.uid,
+        user_name: student.name,
+        department: student.department,
+        section: student.section,
+        scan_type: scanType,
+        status: status,
+        timestamp: fullTimestamp,
+        date_str: todayStr
+      };
+
+      appState.logs.unshift(newLog);
+      saveLocal();
+      handleScanSuccess(student, scanType, status, identifier);
+      renderAll();
+    }
+
+    function handleScanSuccess(student, scanType, status, identifier) {
+      playBuzzer(true);
+      flashTerminal(true, `${student.roll} - ${student.name}`, `${scanType === 'IN' ? 'CHECKED IN' : 'CHECKED OUT'} (${status})`);
+      showToast(`Scan Successful: ${student.roll} - ${student.name} [${scanType}]`, "success");
+    }
+
+    function handleScanFailure(id, msg) {
+      playBuzzer(false);
+      flashTerminal(false, "ACCESS DENIED", `UNKNOWN: ${id}`);
+      showToast(`Gate Alert: [${id}] is not in VVIT roster`, "error");
+    }
+
+    function flashTerminal(isSuccess, line1, line2) {
+      const led = document.getElementById('terminalLED');
+      const lcd1 = document.getElementById('lcdLine1');
+      const lcd2 = document.getElementById('lcdLine2');
+
+      led.className = isSuccess 
+        ? "w-3.5 h-3.5 rounded-full bg-emerald-500 shadow-[0_0_10px_#10b981] transition-all" 
+        : "w-3.5 h-3.5 rounded-full bg-rose-500 shadow-[0_0_10px_#f43f5e] transition-all";
+
+      lcd1.textContent = line1;
+      lcd1.className = isSuccess ? "text-sm font-bold tracking-wide text-emerald-400 truncate" : "text-sm font-bold tracking-wide text-rose-400 truncate";
+      lcd2.textContent = line2;
+
+      setTimeout(() => {
+        led.className = "w-3.5 h-3.5 rounded-full bg-slate-300 transition-all duration-300";
+        lcd1.textContent = "READY TO SCAN";
+        lcd1.className = "text-sm font-bold tracking-wide text-emerald-400 truncate";
+        lcd2.textContent = "TAP CARD OR ENTER ROLL";
+      }, 3200);
+    }
+
+    function setScanMode(mode) {
+      appState.scanMode = mode;
+      ['AUTO', 'IN', 'OUT'].forEach(m => {
+        const btn = document.getElementById(`modeBtn-${m}`);
+        if (m === mode) {
+          btn.className = "px-2.5 py-1 rounded-lg bg-vvit-500 text-white font-bold shadow-xs";
+        } else {
+          btn.className = "px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-semibold";
+        }
+      });
+    }
+
+    function tapCustomCard() {
+      const input = document.getElementById('customUidInput');
+      const val = input.value.trim();
+      if (!val) {
+        showToast("Please enter a Roll Number or Card UID", "warning");
+        return;
+      }
+      triggerCardScan(val);
+      input.value = "";
+    }
+
+    function pickRandomStudent() {
+      if (appState.students.length === 0) return;
+      const rand = appState.students[Math.floor(Math.random() * appState.students.length)];
+      document.getElementById('customUidInput').value = rand.roll;
+    }
+
+    // --- RENDERING VIEWS ---
+    function renderAll() {
+      renderStats();
+      renderLiveFeed();
+      renderQuickCards();
+      renderStudentTable();
+      renderLogsTable();
+      updateCharts();
+    }
+
+    function renderStats() {
+      const todayStr = new Date().toISOString().split('T')[0];
+      const todayLogs = appState.logs.filter(l => l.date_str === todayStr);
+
+      const totalStudents = appState.students.length;
+      const checkedInRolls = new Set(todayLogs.filter(l => l.scan_type === 'IN').map(l => l.roll));
+      const presentCount = checkedInRolls.size;
+      const lateCount = new Set(todayLogs.filter(l => l.scan_type === 'IN' && l.status === 'LATE').map(l => l.roll)).size;
+      const onTimeCount = Math.max(0, presentCount - lateCount);
+      const absentCount = Math.max(0, totalStudents - presentCount);
+      const rate = totalStudents > 0 ? Math.round((presentCount / totalStudents) * 100) : 0;
+
+      document.getElementById('statTotalUsers').textContent = totalStudents;
+      document.getElementById('statPresentToday').textContent = presentCount;
+      document.getElementById('statOnTime').textContent = onTimeCount;
+      document.getElementById('statLateToday').textContent = lateCount;
+      document.getElementById('statAbsentToday').textContent = absentCount;
+      document.getElementById('statAttendanceRate').textContent = `${rate}% Attendance`;
+      document.getElementById('statTotalSwipes').textContent = todayLogs.length;
+      document.getElementById('feedCounter').textContent = `${todayLogs.length} swipes today`;
+    }
+
+    function renderLiveFeed() {
+      const feedContainer = document.getElementById('liveFeedList');
+      const todayStr = new Date().toISOString().split('T')[0];
+      const todayLogs = appState.logs.filter(l => l.date_str === todayStr).slice(0, 15);
+
+      if (todayLogs.length === 0) {
+        feedContainer.innerHTML = `
+          <div class="text-center py-12 text-slate-400 text-xs font-medium">
+            <i class="fa-solid fa-radar text-2xl mb-2 text-slate-300 block"></i>
+            Waiting for student card swipes...
+          </div>
+        `;
+        return;
+      }
+
+      feedContainer.innerHTML = todayLogs.map(log => {
+        const isIN = log.scan_type === 'IN';
+        const isLate = log.status === 'LATE';
+        const timePart = log.timestamp.split(' ')[1] || log.timestamp;
+        
+        return `
+          <div class="bg-white/90 border border-slate-200 p-2.5 rounded-xl flex items-center justify-between hover:border-vvit-300 transition-all shadow-xs">
+            <div class="flex items-center space-x-2.5">
+              <div class="w-8 h-8 rounded-lg ${isIN ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-vvit-100 text-vvit-700 border border-vvit-200'} flex items-center justify-center font-bold text-xs">
+                ${isIN ? '<i class="fa-solid fa-door-open"></i>' : '<i class="fa-solid fa-door-closed"></i>'}
+              </div>
+              <div>
+                <div class="font-bold text-xs text-slate-900">${escapeHtml(log.user_name || 'Student')}</div>
+                <div class="text-[10px] text-slate-500 font-mono">${log.roll} &bull; ${escapeHtml(log.section || 'Sec A')}</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-mono text-slate-700 font-bold">${timePart}</div>
+              <span class="inline-block text-[9px] px-1.5 py-0.5 rounded font-mono font-bold ${
+                isLate ? 'bg-amber-100 text-amber-800 border border-amber-200' :
+                isIN ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' :
+                'bg-slate-200 text-slate-700'
+              }">${isLate ? 'LATE' : log.scan_type}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderQuickCards() {
+      const container = document.getElementById('quickCardList');
+      container.innerHTML = appState.students.slice(0, 15).map(s => `
+        <div onclick="triggerCardScan('${s.roll}')" class="group bg-white/90 border border-slate-200 hover:border-vvit-500 p-2.5 rounded-xl flex items-center justify-between cursor-pointer transition-all hover:bg-vvit-50/70 active:scale-98 shadow-xs">
+          <div class="flex items-center space-x-2.5">
+            <div class="w-8 h-8 rounded-lg bg-vvit-100 border border-vvit-200 text-vvit-700 flex items-center justify-center font-extrabold text-xs">
+              ${s.name.charAt(0)}
+            </div>
+            <div>
+              <div class="font-bold text-xs text-slate-800 group-hover:text-vvit-700">${escapeHtml(s.name)}</div>
+              <div class="text-[10px] text-slate-500 font-mono">${s.roll} &bull; ${s.section}</div>
+            </div>
+          </div>
+          <div class="flex items-center space-x-2">
+            <span class="font-mono text-[10px] bg-slate-50 px-2 py-0.5 rounded text-slate-600 border border-slate-200 font-semibold">${s.uid}</span>
+            <span class="text-xs text-slate-400 group-hover:text-vvit-600"><i class="fa-solid fa-bolt"></i></span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderStudentTable() {
+      const tbody = document.getElementById('studentTableBody');
+      const query = (document.getElementById('rosterSearchInput')?.value || '').toLowerCase();
+      const secFilter = document.getElementById('rosterSectionFilter')?.value || 'ALL';
+      const statusFilter = document.getElementById('rosterStatusFilter')?.value || 'ALL';
+      const todayStr = new Date().toISOString().split('T')[0];
+
+      let filtered = appState.students.filter(s => {
+        if (secFilter !== 'ALL' && s.section !== secFilter) return false;
+        
+        const lastScan = appState.logs.find(l => l.roll === s.roll && l.date_str === todayStr);
+        if (statusFilter === 'PRESENT' && (!lastScan || lastScan.scan_type !== 'IN')) return false;
+        if (statusFilter === 'LATE' && (!lastScan || lastScan.status !== 'LATE')) return false;
+        if (statusFilter === 'ABSENT' && lastScan && lastScan.scan_type === 'IN') return false;
+
+        if (query) {
+          const match = s.name.toLowerCase().includes(query) ||
+                        s.roll.toLowerCase().includes(query) ||
+                        s.uid.toLowerCase().includes(query);
+          if (!match) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        document.getElementById('noStudentsNotice').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('noStudentsNotice').classList.add('hidden');
+
+      tbody.innerHTML = filtered.map(s => {
+        const lastScan = appState.logs.find(l => l.roll === s.roll && l.date_str === todayStr);
+        let statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] bg-slate-100 text-slate-500 font-mono font-semibold">Absent / Pending</span>`;
+        if (lastScan) {
+          if (lastScan.scan_type === 'IN') {
+            statusBadge = lastScan.status === 'LATE' 
+              ? `<span class="px-2 py-0.5 rounded text-[10px] bg-amber-100 text-amber-800 border border-amber-200 font-mono font-bold">Present (Late Entry)</span>`
+              : `<span class="px-2 py-0.5 rounded text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-200 font-mono font-bold">Present (On-Time)</span>`;
+          } else {
+            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] bg-vvit-100 text-vvit-800 border border-vvit-200 font-mono font-bold">Checked Out</span>`;
+          }
+        }
+
+        return `
+          <tr class="hover:bg-vvit-50/50 transition-colors">
+            <td class="py-3 px-4 font-mono font-bold text-vvit-700">${s.roll}</td>
+            <td class="py-3 px-4 text-slate-800 flex items-center space-x-2 font-semibold">
+              <span class="w-6 h-6 rounded-full bg-vvit-100 text-vvit-700 font-bold flex items-center justify-center text-[10px]">${s.name.charAt(0)}</span>
+              <span>${escapeHtml(s.name)}</span>
+            </td>
+            <td class="py-3 px-4 font-mono text-slate-500">${s.uid}</td>
+            <td class="py-3 px-4 text-slate-600 font-mono">${s.department} &bull; ${s.section}</td>
+            <td class="py-3 px-4">${statusBadge}</td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="triggerCardScan('${s.roll}')" class="text-vvit-700 hover:text-vvit-800 text-xs px-2.5 py-1 bg-vvit-50 rounded-lg hover:bg-vvit-100 border border-vvit-200 font-bold" title="Tap Card">
+                <i class="fa-solid fa-wifi"></i> Tap
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function filterStudents() {
+      renderStudentTable();
+    }
+
+    function renderLogsTable() {
+      const tbody = document.getElementById('logsTableBody');
+      const statusFilter = document.getElementById('logStatusFilter').value;
+      const query = (document.getElementById('logSearchInput').value || '').toLowerCase();
+
+      let filtered = appState.logs.filter(log => {
+        if (statusFilter === 'IN' && log.scan_type !== 'IN') return false;
+        if (statusFilter === 'OUT' && log.scan_type !== 'OUT') return false;
+        if (statusFilter === 'LATE' && log.status !== 'LATE') return false;
+        if (query) {
+          const match = (log.user_name || '').toLowerCase().includes(query) ||
+                        (log.roll || '').toLowerCase().includes(query) ||
+                        (log.uid || '').toLowerCase().includes(query);
+          if (!match) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        document.getElementById('noLogsNotice').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('noLogsNotice').classList.add('hidden');
+
+      tbody.innerHTML = filtered.map(log => {
+        const isIN = log.scan_type === 'IN';
+        const isLate = log.status === 'LATE';
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3 px-4 font-mono text-slate-600 font-medium">${log.timestamp}</td>
+            <td class="py-3 px-4 font-mono font-bold text-vvit-700">${log.roll}</td>
+            <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(log.user_name || 'Student')}</td>
+            <td class="py-3 px-4 font-mono text-slate-500">${escapeHtml(log.department || 'DAMBT')} &bull; ${escapeHtml(log.section || 'Sec A')}</td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold ${isIN ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-vvit-100 text-vvit-800 border border-vvit-200'}">
+                ${log.scan_type}
+              </span>
+            </td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold ${isLate ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-700'}">
+                ${log.status}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // --- CHART.JS (LIGHT THEMED) ---
+    function initCharts() {
+      const ctx1 = document.getElementById('trafficChart').getContext('2d');
+      trafficChartInstance = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: ['8 AM', '9 AM', '10 AM', '11 AM', '12 PM', '1 PM', '2 PM', '3 PM', '4 PM'],
+          datasets: [
+            {
+              label: 'Check In',
+              data: [12, 44, 2, 0, 0, 0, 0, 0, 0],
+              backgroundColor: '#10b981',
+              borderRadius: 6
+            },
+            {
+              label: 'Check Out',
+              data: [0, 0, 0, 0, 3, 2, 0, 15, 38],
+              backgroundColor: '#e77e69',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 10, weight: 'bold' } } },
+            y: { grid: { color: '#f1f5f9' }, ticks: { color: '#64748b', font: { size: 10 }, stepSize: 10 } }
+          }
+        }
+      });
+
+      const ctx2 = document.getElementById('sectionChart').getContext('2d');
+      sectionChartInstance = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: ['Section A (Present)', 'Section B (Present)', 'Absent'],
+          datasets: [{
+            data: [30, 28, 23],
+            backgroundColor: ['#e77e69', '#f4b8aa', '#cbd5e1'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { color: '#334155', font: { size: 10, weight: 'bold' }, boxWidth: 10, padding: 8 }
+            }
+          },
+          cutout: '68%'
+        }
+      });
+    }
+
+    function updateCharts() {
+      if (!trafficChartInstance || !sectionChartInstance) return;
+      const todayStr = new Date().toISOString().split('T')[0];
+      const todayLogs = appState.logs.filter(l => l.date_str === todayStr);
+
+      const inCounts = new Array(9).fill(0);
+      const outCounts = new Array(9).fill(0);
+
+      todayLogs.forEach(log => {
+        try {
+          const hour = parseInt(log.timestamp.split(' ')[1].split(':')[0], 10);
+          const index = hour - 8;
+          if (index >= 0 && index < 9) {
+            if (log.scan_type === 'IN') inCounts[index]++;
+            else outCounts[index]++;
+          }
+        } catch(e) {}
+      });
+
+      trafficChartInstance.data.datasets[0].data = inCounts;
+      trafficChartInstance.data.datasets[1].data = outCounts;
+      trafficChartInstance.update();
+
+      const secA_present = new Set(todayLogs.filter(l => l.scan_type === 'IN' && l.section === 'Section A').map(l => l.roll)).size;
+      const secB_present = new Set(todayLogs.filter(l => l.scan_type === 'IN' && l.section === 'Section B').map(l => l.roll)).size;
+      const totalPresent = secA_present + secB_present;
+      const totalAbsent = Math.max(0, 81 - totalPresent);
+
+      sectionChartInstance.data.datasets[0].data = [secA_present, secB_present, totalAbsent];
+      sectionChartInstance.update();
+    }
+
+    // --- CSV EXPORT & UTILS ---
+    function exportLogsToCSV() {
+      if (appState.logs.length === 0) {
+        showToast("No attendance logs to export", "warning");
+        return;
+      }
+      const headers = ["Timestamp", "Date", "Roll Number", "Student Name", "Branch", "Section", "Scan Type", "Status"];
+      const rows = appState.logs.map(l => [
+        `"${l.timestamp}"`,
+        `"${l.date_str}"`,
+        `"${l.roll}"`,
+        `"${l.user_name || ''}"`,
+        `"${l.department || 'DAMBT'}"`,
+        `"${l.section || ''}"`,
+        `"${l.scan_type}"`,
+        `"${l.status}"`
+      ]);
+
+      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `VVIT_DAMBT_Attendance_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("VVIT DAMBT Attendance CSV downloaded", "success");
+    }
+
+    async function confirmClearLogs() {
+      if (!confirm("Are you sure you want to clear today's attendance logs?")) return;
+      if (appState.isBackendConnected) {
+        try {
+          await fetch('/api/clear_logs', { method: 'POST' });
+          await syncFromBackend();
+        } catch(e) {}
+      } else {
+        appState.logs = [];
+        saveLocal();
+      }
+      renderAll();
+      showToast("Attendance logs cleared", "info");
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      appState.settings.organization_name = document.getElementById('settingOrgName').value;
+      appState.settings.department_name = document.getElementById('settingDeptName').value;
+      appState.settings.work_start = document.getElementById('settingWorkStart').value;
+      appState.settings.late_cutoff = document.getElementById('settingLateCutoff').value;
+      appState.settings.work_end = document.getElementById('settingWorkEnd').value;
+
+      document.getElementById('summaryWorkStart').textContent = appState.settings.work_start;
+      document.getElementById('summaryLateCutoff').textContent = appState.settings.late_cutoff;
+      document.getElementById('heroCutoff').textContent = appState.settings.late_cutoff;
+      document.getElementById('summaryWorkEnd').textContent = appState.settings.work_end;
+
+      saveLocal();
+      showToast("College shift timing rules updated", "success");
+    }
+
+    function resetToDefaults() {
+      if (!confirm("Reset to default 81 students and sample logs?")) return;
+      localStorage.clear();
+      location.reload();
+    }
+
+    function copyArduinoCode() {
+      const code = document.getElementById('arduinoCodeSnippet').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        const btn = document.getElementById('copyCodeBtn');
+        btn.innerHTML = `<i class="fa-solid fa-check"></i> <span>Copied!</span>`;
+        setTimeout(() => {
+          btn.innerHTML = `<i class="fa-solid fa-copy"></i> <span>Copy Code</span>`;
+        }, 2000);
+      });
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      
+      const icons = {
+        success: '<i class="fa-solid fa-circle-check text-emerald-600 mr-2"></i>',
+        error: '<i class="fa-solid fa-circle-exclamation text-rose-600 mr-2"></i>',
+        warning: '<i class="fa-solid fa-triangle-exclamation text-amber-600 mr-2"></i>',
+        info: '<i class="fa-solid fa-circle-info text-vvit-600 mr-2"></i>'
+      };
+
+      toast.className = "bg-white/95 backdrop-blur-md border border-slate-200 text-slate-800 text-xs px-4 py-3 rounded-2xl shadow-xl flex items-center transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-auto font-medium";
+      toast.innerHTML = `${icons[type] || icons.info}<span>${escapeHtml(message)}</span>`;
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-4', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return text.replace(/[&<>"']/g, function(m) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#039;'
+        }[m];
+      });
+    }
+  </script>
+</body>
+</html>
